@@ -271,6 +271,12 @@
       border-color: var(--primary);
     }
 
+    .ai-status {
+      font-size: 11px;
+      color: #a1a1aa;
+      min-height: 15px;
+    }
+
     .modal-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -438,6 +444,7 @@
         </div>
         <label style="font-size: 12px; color: #a1a1aa;">Nombre del vehículo:</label>
         <input type="text" id="car-name-input" placeholder="Identificando auto...">
+        <div class="ai-status" id="ai-status"></div>
         <div class="modal-actions">
           <button class="btn btn-cancel" onclick="closeModal()">Descartar</button>
           <button class="btn btn-save" onclick="saveVehicle()">Guardar Auto</button>
@@ -477,6 +484,7 @@
     const statusText = document.getElementById('status-text');
     const percentText = document.getElementById('percent-text');
     const hintText = document.getElementById('hint-text');
+    const aiStatus = document.getElementById('ai-status');
     const segmentsContainer = document.getElementById('segments-container');
 
     let model = null;
@@ -592,7 +600,7 @@
 
     async function identifyWithGemini(imageBase64) {
       if (!GEMINI_API_KEY || GEMINI_API_KEY === 'TU_API_KEY_DE_GEMINI_AQUI') {
-        return { name: '', rarity: 'Raro', points: 250 };
+        throw new Error('Falta poner tu GEMINI_API_KEY en el código.');
       }
 
       const cleanBase64 = imageBase64.includes(',')
@@ -625,6 +633,10 @@
       );
 
       const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error?.message || `Error HTTP ${response.status}`);
+      }
+
       const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       const parsed = jsonMatch ? JSON.parse(jsonMatch[0]) : null;
@@ -680,22 +692,30 @@
       rarityEl.innerText = rarity;
       rarityEl.className = `rarity-tag rarity-${rarity}`;
       document.getElementById('modal-points').innerText = `+${points} PTS`;
-      inputEl.value = 'Identificando auto...';
+      inputEl.value = '';
+      inputEl.placeholder = 'Identificando auto...';
+      aiStatus.style.color = '#38bdf8';
+      aiStatus.innerText = 'Consultando IA...';
       document.getElementById('capture-modal').style.display = 'flex';
 
       try {
         const aiData = await identifyWithGemini(imageData);
-        if (aiData.name) detectedName = aiData.name;
+        detectedName = aiData.name || '';
         rarity = aiData.rarity;
         points = aiData.points;
-      } catch (_) {}
+        aiStatus.style.color = '#4ade80';
+        aiStatus.innerText = 'Identificado con IA';
+      } catch (err) {
+        aiStatus.style.color = '#f87171';
+        aiStatus.innerText = err.message || 'No se pudo identificar automáticamente';
+      }
 
       currentCapture.rarity = rarity;
       currentCapture.points = points;
       rarityEl.innerText = rarity;
       rarityEl.className = `rarity-tag rarity-${rarity}`;
       document.getElementById('modal-points').innerText = `+${points} PTS`;
-      inputEl.value = detectedName || '';
+      inputEl.value = detectedName;
       inputEl.placeholder = 'Escribe o corrige el nombre del auto...';
       isIdentifying = false;
     }
@@ -704,6 +724,7 @@
       document.getElementById('capture-modal').style.display = 'none';
       scanProgress = 0;
       updateProgressBar(0);
+      aiStatus.innerText = '';
       isIdentifying = false;
       isPaused = false;
     }
