@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>WAiNK — Escáner de Autos</title>
+  <!-- TensorFlow.js y COCO-SSD para detección de vehículos -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3"></script>
+  <style>
+    :root {
+      --primary: #a855f7;
+      --accent: #ec4899;
+      --cyan: #38bdf8;
+      --bg-dark: #09090b;
+      --card-bg: rgba(18, 18, 24, 0.85);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg-dark);
+      color: #fff;
+      overflow: hidden;
+      height: 100dvh;
+      width: 100vw;
+    }
+
+    /* Pantalla de carga inicial */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-dark);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(168, 85, 247, 0.2);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Cámara y Canvas de detección */
+    #camera {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+
+    #overlay-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Interfaz HUD superior e inferior */
+    #hud {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 18px 28px;
+      pointer-events: none;
+    }
+
+    /* Barra superior */
+    .top-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header-stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: auto;
+    }
+
+    .brand {
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #fff, var(--primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .garage-btn {
+      background: var(--card-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .badge-count {
+      background: var(--primary);
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 11px;
+    }
+
+    /* Caja de progreso estilo WAiNK */
+    .scanner-box {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .scanner-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      margin-bottom: 8px;
+      color: #e4e4e7;
+    }
+
+    .segments {
+      display: grid;
+      grid-template-columns: repeat(20, 1fr);
+      gap: 3px;
+      height: 12px;
+    }
+
+    .segment {
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+
+    .segment.active {
+      background: linear-gradient(180deg, var(--cyan), var(--primary));
+      box-shadow: 0 0 8px var(--primary);
+    }
+
+    /* Controles inferiores */
+    .bottom-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .hint-text {
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 6px 12px;
+      border-radius: 20px;
+      color: #d4d4d8;
+    }
+
+    #scan-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    #scan-btn-inner {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #71717a;
+      transition: all 0.25s ease;
+    }
+
+    #scan-btn.ready {
+      border-color: #fff;
+      transform: scale(1.08);
+      box-shadow: 0 0 25px var(--primary);
+    }
+
+    #scan-btn.ready #scan-btn-inner {
+      background: linear-gradient(135deg, var(--accent), var(--primary));
+    }
+
+    #scan-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Modal de Captura Exitosa */
+    #capture-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      backdrop-filter: blur(10px);
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      background: #18181b;
+      border: 1px solid rgba(168, 85, 247, 0.4);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 380px;
+      overflow: hidden;
+      animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.85); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-card img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .rarity-tag {
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .rarity-Común { background: #3f3f46; color: #e4e4e7; }
+    .rarity-Raro { background: #0284c7; color: #fff; }
+    .rarity-Épico { background: #9333ea; color: #fff; }
+    .rarity-Legendario { background: linear-gradient(90deg, #f59e0b, #ec4899); color: #fff; }
+
+    .modal-body input {
+      width: 100%;
+      background: #27272a;
+      border: 1px solid #3f3f46;
+      color: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .modal-body input:focus {
+      border-color: var(--primary);
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn {
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .btn-cancel { background: #27272a; color: #a1a1aa; }
+    .btn-save { background: linear-gradient(135deg, var(--accent), var(--primary)); color: #fff; }
+
+    /* Vista del Garaje / Colección */
+    #garage-view {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-dark);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      padding: 20px 18px;
+      overflow-y: auto;
+    }
+
+    .garage-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .stats-banner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: #18181b;
+      border: 1px solid #27272a;
+      padding: 14px;
+      border-radius: 14px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #a1a1aa;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .car-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      padding-bottom: 30px;
+    }
+
+    .car-card {
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .car-card img {
+      width: 100%;
+      height: 115px;
+      object-fit: cover;
+    }
+
+    .car-info {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .car-name {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .car-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #a1a1aa;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #ef4444;
+      font-size: 11px;
+      margin-top: 4px;
+      text-align: right;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      grid-column: span 2;
+      text-align: center;
+      color: #71717a;
+      padding: 50px 20px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Pantalla de Carga -->
+  <div id="loader">
+    <div class="spinner"></div>
+    <p style="font-weight: 700;">Iniciando escáner WAiNK...</p>
+    <p style="font-size: 12px; color: #a1a1aa;">Permite el acceso a la cámara cuando se solicite</p>
+  </div>
+
+  <!-- Video y Canvas -->
+  <video id="camera" autoplay playsinline muted></video>
+  <canvas id="overlay-canvas"></canvas>
+
+  <!-- HUD Principal -->
+  <div id="hud">
+    <div class="top-bar">
+      <div class="header-stats">
+        <div class="brand">WAiNK // SCAN</div>
+        <button class="garage-btn" onclick="openGarage()">
+          GARAJE <span class="badge-count" id="garage-count">0</span>
+        </button>
+      </div>
+
+      <div class="scanner-box">
+        <div class="scanner-header">
+          <span id="status-text">BUSCANDO VEHÍCULO...</span>
+          <span id="percent-text">0%</span>
+        </div>
+        <div class="segments" id="segments-container"></div>
+      </div>
+    </div>
+
+    <div class="bottom-controls">
+      <div class="hint-text" id="hint-text">Apunta la cámara hacia un auto o moto</div>
+      <button id="scan-btn" onclick="captureVehicle()">
+        <div id="scan-btn-inner"></div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal al Capturar -->
+  <div id="capture-modal">
+    <div class="modal-card">
+      <img id="captured-img" src="" alt="Auto capturado">
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span class="rarity-tag" id="modal-rarity">RARO</span>
+          <span style="font-size: 13px; font-weight: 800; color: #38bdf8;" id="modal-points">+250 PTS</span>
+        </div>
+        <label style="font-size: 12px; color: #a1a1aa;">Modelo o apodo del vehículo:</label>
+        <input type="text" id="car-name-input" placeholder="Ej. Nissan GT-R, Vocho, Mustang...">
+        <div class="modal-actions">
+          <button class="btn btn-cancel" onclick="closeModal()">Descartar</button>
+          <button class="btn btn-save" onclick="saveVehicle()">Guardar Auto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vista del Garaje -->
+  <div id="garage-view">
+    <div class="garage-header">
+      <div class="brand">MI COLECCIÓN</div>
+      <button class="garage-btn" onclick="closeGarage()">✕ Volver</button>
+    </div>
+
+    <div class="stats-banner">
+      <div class="stat-box">
+        <div class="stat-value" id="total-cars">0</div>
+        <div class="stat-label">Autos Escaneados</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-value" id="total-points">0</div>
+        <div class="stat-label">Puntos Totales</div>
+      </div>
+    </div>
+
+    <div class="car-grid" id="car-grid"></div>
+  </div>
+
+  <script>
+    const video = document.getElementById('camera');
+    const canvas = document.getElementById('overlay-canvas');
+    const ctx = canvas.getContext('2d');
+    const loader = document.getElementById('loader');
+    const statusText = document.getElementById('status-text');
+    const percentText = document.getElementById('percent-text');
+    const hintText = document.getElementById('hint-text');
+    const scanBtn = document.getElementById('scan-btn');
+    const segmentsContainer = document.getElementById('segments-container');
+
+    let model = null;
+    let scanProgress = 0;
+    let isPaused = false;
+    let currentCapture = null;
+    let garage = JSON.parse(localStorage.getItem('waink_garage') || '[]');
+
+    // Crear los 20 segmentos de la barra de progreso
+    for (let i = 0; i < 20; i++) {
+      const seg = document.createElement('div');
+      seg.className = 'segment';
+      segmentsContainer.appendChild(seg);
+    }
+    const segments = document.querySelectorAll('.segment');
+
+    function updateGarageBadge() {
+      document.getElementById('garage-count').innerText = garage.length;
+    }
+
+    // 1. Iniciar cámara trasera
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        video.srcObject = stream;
+        return new Promise(resolve => {
+          video.onloadedmetadata = () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            resolve();
+          };
+        });
+      } catch (err) {
+        loader.innerHTML = `<p style="color:#ef4444;font-weight:bold;">Error de cámara</p>
+        <p style="font-size:13px;color:#a1a1aa;">Asegúrate de abrir la página con HTTPS y dar permisos de cámara.</p>`;
+        throw err;
+      }
+    }
+
+    // 2. Cargar modelo IA
+    async function init() {
+      updateGarageBadge();
+      await startCamera();
+      model = await cocoSsd.load();
+      loader.style.display = 'none';
+      detectLoop();
+    }
+
+    // 3. Bucle de detección y dibujo del marco estilo AR
+    async function detectLoop() {
+      if (!isPaused && video.readyState === 4) {
+        canvas.width = video.clientWidth;
+        canvas.height = video.clientHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const predictions = await model.detect(video);
+        const vehicleClasses = ['car', 'truck', 'bus', 'motorcycle'];
+        const detected = predictions.find(p => vehicleClasses.includes(p.class) && p.score > 0.55);
+
+        if (detected) {
+          // Escalar coordenadas del video al tamaño de pantalla
+          const scaleX = canvas.width / video.videoWidth;
+          const scaleY = canvas.height / video.videoHeight;
+          const [x, y, w, h] = detected.bbox;
+          const rx = x * scaleX;
+          const ry = y * scaleY;
+          const rw = w * scaleX;
+          const rh = h * scaleY;
+
+          drawARBox(rx, ry, rw, rh, detected.class.toUpperCase());
+
+          scanProgress = Math.min(100, scanProgress + 4);
+          statusText.innerText = 'WAINKING IT...';
+          statusText.style.color = '#38bdf8';
+          hintText.innerText = scanProgress >= 100 ? '¡Listo! Toca el botón para capturar' : 'Mantén el vehículo enfocado...';
+        } else {
+          scanProgress = Math.max(0, scanProgress - 4);
+          statusText.innerText = 'BUSCANDO VEHÍCULO...';
+          statusText.style.color = '#e4e4e7';
+          hintText.innerText = 'Apunta la cámara hacia un auto o moto';
+        }
+
+        updateProgressBar(scanProgress);
+      }
+      requestAnimationFrame(detectLoop);
+    }
+
+    // Dibujar esquinas neón alrededor del auto
+    function drawARBox(x, y, w, h, label) {
+      const corner = Math.min(w, h) * 0.18;
+      ctx.strokeStyle = '#a855f7';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#a855f7';
+      ctx.shadowBlur = 15;
+
+      // Relleno sutil
+      ctx.fillStyle = 'rgba(168, 85, 247, 0.12)';
+      ctx.fillRect(x, y, w, h);
+
+      // Esquinas
+      ctx.beginPath();
+      // Superior izquierda
+      ctx.moveTo(x, y + corner); ctx.lineTo(x, y); ctx.lineTo(x + corner, y);
+      // Superior derecha
+      ctx.moveTo(x + w - corner, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + corner);
+      // Inferior derecha
+      ctx.moveTo(x + w, y + h - corner); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - corner, y + h);
+      // Inferior izquierda
+      ctx.moveTo(x + corner, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - corner);
+      ctx.stroke();
+
+      // Etiqueta
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#a855f7';
+      ctx.fillRect(x, y - 24, 95, 24);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillText(label, x + 8, y - 8);
+    }
+
+    function updateProgressBar(val) {
+      percentText.innerText = `${val}%`;
+      const activeCount = Math.round((val / 100) * 20);
+      segments.forEach((seg, idx) => {
+        seg.classList.toggle('active', idx < activeCount);
+      });
+
+      if (val >= 70) {
+        scanBtn.classList.add('ready');
+      } else {
+        scanBtn.classList.remove('ready');
+      }
+    }
+
+    // 4. Capturar foto y asignar rareza
+    function captureVehicle() {
+      if (scanProgress < 50) {
+        hintText.innerText = 'Enfoca un auto hasta llegar al menos al 50%';
+        return;
+      }
+
+      if (navigator.vibrate) navigator.vibrate([50, 30, 80]);
+      isPaused = true;
+
+      // Comprimir imagen para ahorrar espacio en localStorage
+      const snapCanvas = document.createElement('canvas');
+      const maxW = 640;
+      const ratio = maxW / video.videoWidth;
+      snapCanvas.width = maxW;
+      snapCanvas.height = video.videoHeight * ratio;
+      snapCanvas.getContext('2d').drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
+
+      const imageData = snapCanvas.toDataURL('image/jpeg', 0.75);
+
+      // Sistema aleatorio de rareza y puntos
+      const roll = Math.random();
+      let rarity = 'Común', points = 100;
+      if (roll > 0.92) { rarity = 'Legendario'; points = 1000; }
+      else if (roll > 0.75) { rarity = 'Épico'; points = 500; }
+      else if (roll > 0.45) { rarity = 'Raro'; points = 250; }
+
+      currentCapture = {
+        id: Date.now(),
+        image: imageData,
+        rarity,
+        points,
+        date: new Date().toLocaleDateString('es-MX')
+      };
+
+      document.getElementById('captured-img').src = imageData;
+      const rarityEl = document.getElementById('modal-rarity');
+      rarityEl.innerText = rarity;
+      rarityEl.className = `rarity-tag rarity-${rarity}`;
+      document.getElementById('modal-points').innerText = `+${points} PTS`;
+      document.getElementById('car-name-input').value = '';
+      document.getElementById('capture-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('capture-modal').style.display = 'none';
+      scanProgress = 0;
+      updateProgressBar(0);
+      isPaused = false;
+    }
+
+    function saveVehicle() {
+      const nameInput = document.getElementById('car-name-input').value.trim();
+      currentCapture.name = nameInput || `Vehículo #${garage.length + 1}`;
+      garage.unshift(currentCapture);
+      localStorage.setItem('waink_garage', JSON.stringify(garage));
+      updateGarageBadge();
+      closeModal();
+    }
+
+    // 5. Funciones del Garaje
+    function openGarage() {
+      isPaused = true;
+      renderGarage();
+      document.getElementById('garage-view').style.display = 'flex';
+    }
+
+    function closeGarage() {
+      document.getElementById('garage-view').style.display = 'none';
+      isPaused = false;
+    }
+
+    function deleteCar(id) {
+      garage = garage.filter(c => c.id !== id);
+      localStorage.setItem('waink_garage', JSON.stringify(garage));
+      updateGarageBadge();
+      renderGarage();
+    }
+
+    function renderGarage() {
+      const grid = document.getElementById('car-grid');
+      const totalPts = garage.reduce((acc, c) => acc + c.points, 0);
+      document.getElementById('total-cars').innerText = garage.length;
+      document.getElementById('total-points').innerText = totalPts.toLocaleString();
+
+      if (garage.length === 0) {
+        grid.innerHTML = `<div class="empty-state">Aún no tienes autos en tu garaje.<br>Sal a la calle y escanea tu primer vehículo.</div>`;
+        return;
+      }
+
+      grid.innerHTML = garage.map(car => `
+        <div class="car-card">
+          <img src="${car.image}" alt="${car.name}">
+          <div class="car-info">
+            <span class="rarity-tag rarity-${car.rarity}" style="font-size:9px;padding:2px 6px;">${car.rarity}</span>
+            <div class="car-name">${car.name}</div>
+            <div class="car-meta">
+              <span>+${car.points} pts</span>
+              <span>${car.date}</span>
+            </div>
+            <button class="delete-btn" onclick="deleteCar(${car.id})">Eliminar</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    init();
+  </script>
+</body>
+</html>
