@@ -6,59 +6,60 @@
   <title>WAiNK // SCAN</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body {
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
       background: #07070c;
       color: #fff;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
       overflow-x: hidden;
+      -webkit-text-size-adjust: 100%;
     }
+    body { display: flex; flex-direction: column; }
 
-    /* Header */
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 14px 18px;
-      background: rgba(12, 12, 20, 0.9);
+      gap: 8px;
+      padding: 12px 14px;
+      background: rgba(12, 12, 20, 0.94);
       border-bottom: 1px solid rgba(192, 132, 252, 0.25);
+      flex-wrap: wrap;
     }
     .brand {
       font-weight: 900;
       letter-spacing: 1px;
-      font-size: 1.1rem;
+      font-size: 1rem;
       background: linear-gradient(90deg, #f472b6, #a855f7, #38bdf8);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .header-actions { display: flex; gap: 10px; align-items: center; }
+    .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .pill-btn {
-      background: rgba(168, 85, 247, 0.15);
+      background: rgba(168, 85, 247, 0.16);
       border: 1px solid rgba(168, 85, 247, 0.45);
       color: #fff;
-      padding: 6px 12px;
+      padding: 6px 10px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
     }
 
-    /* Scanner area */
     .scanner-wrap {
-      position: relative;
       flex: 1;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 10px 12px 18px;
+      width: 100%;
     }
     .viewfinder {
       position: relative;
       width: 100%;
-      max-width: 440px;
-      aspect-ratio: 3 / 4;
+      max-width: 420px;
+      height: min(64dvh, 520px);
       background: #0f0f18;
       border-radius: 20px;
       overflow: hidden;
@@ -74,31 +75,44 @@
     }
     #previewImg { display: none; }
 
-    /* HUD Corners */
+    .cam-status {
+      position: absolute;
+      inset: auto 12px 12px 12px;
+      background: rgba(7, 7, 12, 0.85);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #e2e8f0;
+      font-size: 0.76rem;
+      padding: 8px 10px;
+      border-radius: 10px;
+      text-align: center;
+      z-index: 4;
+    }
+
     .hud-corner {
       position: absolute;
-      width: 34px;
-      height: 34px;
+      width: 30px;
+      height: 30px;
       border: 3px solid #38bdf8;
       pointer-events: none;
+      z-index: 3;
     }
     .tl { top: 14px; left: 14px; border-right: none; border-bottom: none; border-radius: 10px 0 0 0; }
     .tr { top: 14px; right: 14px; border-left: none; border-bottom: none; border-radius: 0 10px 0 0; }
-    .bl { bottom: 14px; left: 14px; border-right: none; border-top: none; border-radius: 0 0 0 10px; }
-    .br { bottom: 14px; right: 14px; border-left: none; border-top: none; border-radius: 0 0 10px 0; }
+    .bl { bottom: 56px; left: 14px; border-right: none; border-top: none; border-radius: 0 0 0 10px; }
+    .br { bottom: 56px; right: 14px; border-left: none; border-top: none; border-radius: 0 0 10px 0; }
 
-    /* WAiNK Progress bar */
     .progress-box {
       position: absolute;
-      top: 16px;
+      top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      width: 86%;
-      background: rgba(8, 8, 16, 0.85);
-      border: 1px solid rgba(168, 85, 247, 0.5);
+      width: 88%;
+      background: rgba(8, 8, 16, 0.9);
+      border: 1px solid rgba(168, 85, 247, 0.55);
       border-radius: 12px;
       padding: 8px 12px;
       display: none;
+      z-index: 5;
     }
     .progress-top {
       display: flex;
@@ -115,54 +129,48 @@
       gap: 3px;
       height: 10px;
     }
-    .seg {
-      background: rgba(255,255,255,0.12);
-      border-radius: 2px;
-    }
+    .seg { background: rgba(255,255,255,0.12); border-radius: 2px; }
     .seg.active {
       background: linear-gradient(90deg, #38bdf8, #a855f7, #ec4899);
       box-shadow: 0 0 8px rgba(168, 85, 247, 0.8);
     }
 
-    /* Controls */
     .controls {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 18px;
-      padding: 18px 0 24px;
+      gap: 14px;
+      padding-top: 16px;
+      flex-wrap: wrap;
     }
     .shutter {
-      width: 72px;
-      height: 72px;
+      width: 70px;
+      height: 70px;
       border-radius: 50%;
       border: 4px solid rgba(255,255,255,0.25);
       background: linear-gradient(135deg, #ec4899, #8b5cf6);
       cursor: pointer;
       box-shadow: 0 0 24px rgba(168, 85, 247, 0.6);
-      transition: transform 0.12s;
     }
-    .shutter:active { transform: scale(0.92); }
     .sub-btn {
       background: rgba(255,255,255,0.08);
       border: 1px solid rgba(255,255,255,0.2);
       color: #fff;
       padding: 10px 14px;
       border-radius: 12px;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       cursor: pointer;
     }
 
-    /* Modal Result */
     .modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.82);
+      background: rgba(0,0,0,0.84);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
-      z-index: 20;
+      padding: 14px;
+      z-index: 30;
     }
     .modal {
       width: 100%;
@@ -173,18 +181,9 @@
       overflow: hidden;
       padding-bottom: 16px;
     }
-    .modal img {
-      width: 100%;
-      height: 210px;
-      object-fit: cover;
-    }
+    .modal img { width: 100%; height: 200px; object-fit: cover; }
     .modal-body { padding: 14px 16px 0; }
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 10px;
-    }
+    .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .badge {
       padding: 4px 10px;
       border-radius: 999px;
@@ -202,78 +201,28 @@
       color: #fff;
       padding: 10px 12px;
       border-radius: 10px;
-      font-size: 0.92rem;
+      font-size: 16px; /* evita auto-zoom en iOS */
     }
     .fact { font-size: 0.78rem; color: #cbd5e1; margin-top: 8px; line-height: 1.35; }
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 14px;
-    }
-    .btn-cancel {
-      background: #27273a;
-      color: #fff;
-      border: none;
-      padding: 11px;
-      border-radius: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .btn-save {
-      background: linear-gradient(90deg, #ec4899, #a855f7);
-      color: #fff;
-      border: none;
-      padding: 11px;
-      border-radius: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .btn-cancel { background: #27273a; color: #fff; border: none; padding: 11px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+    .btn-save { background: linear-gradient(90deg, #ec4899, #a855f7); color: #fff; border: none; padding: 11px; border-radius: 12px; font-weight: 700; cursor: pointer; }
 
-    /* Garage Drawer */
-    .garage-list {
-      max-height: 60vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .garage-item {
-      display: flex;
-      gap: 10px;
-      background: #1a1a28;
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 12px;
-      padding: 8px;
-      align-items: center;
-    }
-    .garage-item img {
-      width: 64px;
-      height: 64px;
-      border-radius: 8px;
-      object-fit: cover;
-    }
+    .garage-list { max-height: 58dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .garage-item { display: flex; gap: 10px; background: #1a1a28; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 8px; align-items: center; }
+    .garage-item img { width: 62px; height: 62px; border-radius: 8px; object-fit: cover; }
     .garage-info { flex: 1; }
     .garage-info strong { font-size: 0.9rem; display: block; }
     .garage-info span { font-size: 0.74rem; color: #94a3b8; }
-    .del-btn {
-      background: rgba(239, 68, 68, 0.2);
-      color: #f87171;
-      border: none;
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-size: 0.75rem;
-    }
+    .del-btn { background: rgba(239, 68, 68, 0.2); color: #f87171; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 0.75rem; }
   </style>
 </head>
 <body>
-
   <header>
     <div class="brand">WAiNK // SCAN</div>
     <div class="header-actions">
-      <button class="pill-btn" id="voiceToggle">🔊 Voz: ON</button>
+      <button class="pill-btn" id="keyBtn">🔑 Key</button>
+      <button class="pill-btn" id="voiceToggle">🔊 Voz</button>
       <button class="pill-btn" id="openGarage">GARAJE <span id="garageCount">0</span></button>
     </div>
   </header>
@@ -282,6 +231,7 @@
     <div class="viewfinder">
       <video id="video" autoplay playsinline muted></video>
       <img id="previewImg" alt="Vista previa" />
+      <div class="cam-status" id="camStatus">Iniciando cámara...</div>
 
       <div class="hud-corner tl"></div>
       <div class="hud-corner tr"></div>
@@ -300,13 +250,13 @@
     <div class="controls">
       <button class="sub-btn" id="uploadBtn">📁 Subir foto</button>
       <button class="shutter" id="scanBtn" title="Escanear auto"></button>
+      <button class="sub-btn" id="retryCamBtn">📷 Cámara</button>
       <input type="file" id="fileInput" accept="image/*" hidden />
     </div>
   </main>
 
   <canvas id="canvas" hidden></canvas>
 
-  <!-- Modal Resultado -->
   <div class="modal-bg" id="resultModal">
     <div class="modal">
       <img id="modalImg" alt="Auto escaneado" />
@@ -328,7 +278,6 @@
     </div>
   </div>
 
-  <!-- Modal Garaje -->
   <div class="modal-bg" id="garageModal">
     <div class="modal" style="padding: 16px;">
       <div class="meta-row">
@@ -341,19 +290,20 @@
   </div>
 
   <script>
-    // Tu API Key de Google AI Studio (Gemini)
-    const GEMINI_API_KEY = "AQ.Ab8RN6LwN43qLQOaSM0q8f2gh508SBAMEL4QiWyx1WEK6kcTxg";
-
+    const STORAGE_KEY = "waink_gemini_key";
     const video = document.getElementById("video");
     const previewImg = document.getElementById("previewImg");
+    const camStatus = document.getElementById("camStatus");
     const canvas = document.getElementById("canvas");
     const scanBtn = document.getElementById("scanBtn");
     const uploadBtn = document.getElementById("uploadBtn");
+    const retryCamBtn = document.getElementById("retryCamBtn");
     const fileInput = document.getElementById("fileInput");
     const progressBox = document.getElementById("progressBox");
     const pctText = document.getElementById("pctText");
     const segmentsEl = document.getElementById("segments");
     const voiceToggle = document.getElementById("voiceToggle");
+    const keyBtn = document.getElementById("keyBtn");
 
     const resultModal = document.getElementById("resultModal");
     const modalImg = document.getElementById("modalImg");
@@ -376,31 +326,53 @@
     let currentCapture = null;
     let garage = JSON.parse(localStorage.getItem("waink_garage") || "[]");
 
-    // Crear 16 segmentos de barra
     for (let i = 0; i < 16; i++) {
       const s = document.createElement("div");
       s.className = "seg";
       segmentsEl.appendChild(s);
     }
 
-    // Iniciar cámara
+    function getApiKey() {
+      return (localStorage.getItem(STORAGE_KEY) || "").trim();
+    }
+
+    function askApiKey(force = false) {
+      const current = getApiKey();
+      if (current && !force) return current;
+      const entered = prompt("Pega tu API Key de Gemini (se guarda solo en este celular):", current);
+      if (entered && entered.trim()) {
+        localStorage.setItem(STORAGE_KEY, entered.trim());
+        return entered.trim();
+      }
+      return "";
+    }
+
+    keyBtn.addEventListener("click", () => askApiKey(true));
+
     async function startCamera() {
+      camStatus.style.display = "block";
+      camStatus.textContent = "Solicitando cámara...";
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach(t => t.stop());
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
+          video: { facingMode: { ideal: "environment" } },
           audio: false
         });
         video.srcObject = stream;
+        await video.play();
+        camStatus.style.display = "none";
       } catch (err) {
-        console.warn("No se pudo abrir la cámara, usa 'Subir foto'.", err);
+        camStatus.textContent = "Sin cámara activa. Toca 'Subir foto' o revisa permisos HTTPS.";
       }
     }
+    retryCamBtn.addEventListener("click", startCamera);
     startCamera();
 
-    // Voz
     voiceToggle.addEventListener("click", () => {
       voiceEnabled = !voiceEnabled;
-      voiceToggle.textContent = voiceEnabled ? "🔊 Voz: ON" : "🔇 Voz: OFF";
+      voiceToggle.textContent = voiceEnabled ? "🔊 Voz" : "🔇 Voz";
     });
 
     function speak(text) {
@@ -411,7 +383,6 @@
       window.speechSynthesis.speak(utter);
     }
 
-    // Animación de escaneo
     function setProgress(pct) {
       pctText.textContent = `${pct}%`;
       const activeCount = Math.round((pct / 100) * 16);
@@ -420,8 +391,8 @@
       });
     }
 
-    // Analizar imagen con Gemini
     async function analyzeCar(base64DataUrl) {
+      const apiKey = askApiKey(false);
       progressBox.style.display = "block";
       setProgress(15);
 
@@ -432,11 +403,13 @@
       }, 250);
 
       try {
+        if (!apiKey) throw new Error("Falta API Key");
+
         const prompt = `Identifica el automóvil en esta imagen. Responde ÚNICAMENTE en JSON válido sin markdown con esta estructura exacta:
 {"nombre":"Marca y nombre principal","modelo":"Modelo y año aproximado","rareza":"COMUN | RARO | EPICO | LEGENDARIO","puntos":250,"dato":"Dato curioso corto en español"}`;
 
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_API_KEY}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -452,9 +425,7 @@
         );
 
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error?.message || `Error HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(data?.error?.message || `Error HTTP ${res.status}`);
 
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         const cleanJson = text.replace(/```json|```/g, "").trim();
@@ -463,18 +434,16 @@
         clearInterval(timer);
         setProgress(100);
         setTimeout(() => { progressBox.style.display = "none"; }, 350);
-
         openResultModal(base64DataUrl, parsed);
       } catch (err) {
         clearInterval(timer);
         progressBox.style.display = "none";
-        console.error(err);
         openResultModal(base64DataUrl, {
           nombre: "",
           modelo: "",
           rareza: "RARO",
           puntos: 250,
-          dato: `No se pudo conectar con Gemini (${err.message}). Revisa tu API Key o escríbelo manualmente.`
+          dato: `No se pudo identificar (${err.message}). Toca 🔑 Key o escríbelo manual.`
         });
       }
     }
@@ -488,13 +457,9 @@
       carModelInput.value = info.modelo || "";
       carFact.textContent = info.dato || "";
       resultModal.style.display = "flex";
-
-      if (info.nombre) {
-        speak(`Vehículo detectado: ${info.nombre} ${info.modelo || ""}`);
-      }
+      if (info.nombre) speak(`Vehículo detectado: ${info.nombre} ${info.modelo || ""}`);
     }
 
-    // Botón de escaneo desde cámara
     scanBtn.addEventListener("click", () => {
       if (video.videoWidth === 0) {
         fileInput.click();
@@ -504,10 +469,11 @@
       canvas.height = video.videoHeight;
       canvas.getContext("2d").drawImage(video, 0, 0);
       const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      previewImg.src = dataUrl;
+      previewImg.style.display = "block";
       analyzeCar(dataUrl);
     });
 
-    // Subir foto manual
     uploadBtn.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", (e) => {
       const file = e.target.files[0];
@@ -516,25 +482,23 @@
       reader.onload = () => {
         previewImg.src = reader.result;
         previewImg.style.display = "block";
+        camStatus.style.display = "none";
         analyzeCar(reader.result);
       };
       reader.readAsDataURL(file);
     });
 
-    // Guardar o descartar
     discardBtn.addEventListener("click", () => {
       resultModal.style.display = "none";
       previewImg.style.display = "none";
     });
 
     saveBtn.addEventListener("click", () => {
-      const name = carNameInput.value.trim() || "Auto sin nombre";
-      const model = carModelInput.value.trim();
       garage.unshift({
         id: Date.now(),
         imgUrl: currentCapture.imgUrl,
-        nombre: name,
-        modelo: model,
+        nombre: carNameInput.value.trim() || "Auto sin nombre",
+        modelo: carModelInput.value.trim(),
         rareza: currentCapture.rareza || "RARO",
         puntos: Number(currentCapture.puntos) || 250
       });
@@ -544,13 +508,11 @@
       previewImg.style.display = "none";
     });
 
-    // Garaje
     function updateGarageUI() {
       garageCount.textContent = garage.length;
       const total = garage.reduce((acc, item) => acc + (item.puntos || 0), 0);
       totalPtsText.textContent = `Total: ${total} PTS`;
       garageList.innerHTML = "";
-
       garage.forEach(item => {
         const div = document.createElement("div");
         div.className = "garage-item";
@@ -560,7 +522,7 @@
             <strong>${item.nombre}</strong>
             <span>${item.modelo} • ${item.rareza} (+${item.puntos})</span>
           </div>
-          <button class="del-btn" data-id="${item.id}">Eliminar</button>
+          <button class="del-btn">Eliminar</button>
         `;
         div.querySelector(".del-btn").addEventListener("click", () => {
           garage = garage.filter(c => c.id !== item.id);
@@ -571,12 +533,8 @@
       });
     }
 
-    openGarage.addEventListener("click", () => {
-      updateGarageUI();
-      garageModal.style.display = "flex";
-    });
+    openGarage.addEventListener("click", () => { updateGarageUI(); garageModal.style.display = "flex"; });
     closeGarage.addEventListener("click", () => garageModal.style.display = "none");
-
     updateGarageUI();
   </script>
 </body>
