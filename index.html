@@ -8,23 +8,24 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     html, body {
       width: 100%;
-      min-height: 100dvh;
+      max-width: 100vw;
+      height: 100dvh;
       background: #07070c;
       color: #fff;
-      overflow-x: hidden;
-      -webkit-text-size-adjust: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
     }
-    body { display: flex; flex-direction: column; }
 
+    /* Header */
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
       padding: 12px 14px;
-      background: rgba(12, 12, 20, 0.94);
+      background: rgba(12, 12, 20, 0.92);
       border-bottom: 1px solid rgba(192, 132, 252, 0.25);
-      flex-wrap: wrap;
+      flex-shrink: 0;
     }
     .brand {
       font-weight: 900;
@@ -33,33 +34,39 @@
       background: linear-gradient(90deg, #f472b6, #a855f7, #38bdf8);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      white-space: nowrap;
     }
-    .header-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .header-actions { display: flex; gap: 6px; align-items: center; }
     .pill-btn {
       background: rgba(168, 85, 247, 0.16);
       border: 1px solid rgba(168, 85, 247, 0.45);
       color: #fff;
       padding: 6px 10px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
 
+    /* Scanner area */
     .scanner-wrap {
+      position: relative;
       flex: 1;
+      min-height: 0;
+      width: 100%;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px 12px 18px;
-      width: 100%;
+      padding: 10px 12px 14px;
     }
     .viewfinder {
       position: relative;
       width: 100%;
       max-width: 420px;
-      height: min(64dvh, 520px);
+      flex: 1;
+      max-height: 540px;
       background: #0f0f18;
       border-radius: 20px;
       overflow: hidden;
@@ -75,44 +82,31 @@
     }
     #previewImg { display: none; }
 
-    .cam-status {
-      position: absolute;
-      inset: auto 12px 12px 12px;
-      background: rgba(7, 7, 12, 0.85);
-      border: 1px solid rgba(255,255,255,0.14);
-      color: #e2e8f0;
-      font-size: 0.76rem;
-      padding: 8px 10px;
-      border-radius: 10px;
-      text-align: center;
-      z-index: 4;
-    }
-
+    /* HUD Corners */
     .hud-corner {
       position: absolute;
       width: 30px;
       height: 30px;
       border: 3px solid #38bdf8;
       pointer-events: none;
-      z-index: 3;
     }
     .tl { top: 14px; left: 14px; border-right: none; border-bottom: none; border-radius: 10px 0 0 0; }
     .tr { top: 14px; right: 14px; border-left: none; border-bottom: none; border-radius: 0 10px 0 0; }
-    .bl { bottom: 56px; left: 14px; border-right: none; border-top: none; border-radius: 0 0 0 10px; }
-    .br { bottom: 56px; right: 14px; border-left: none; border-top: none; border-radius: 0 0 10px 0; }
+    .bl { bottom: 14px; left: 14px; border-right: none; border-top: none; border-radius: 0 0 0 10px; }
+    .br { bottom: 14px; right: 14px; border-left: none; border-top: none; border-radius: 0 0 10px 0; }
 
+    /* WAiNK Progress bar */
     .progress-box {
       position: absolute;
       top: 14px;
       left: 50%;
       transform: translateX(-50%);
-      width: 88%;
-      background: rgba(8, 8, 16, 0.9);
-      border: 1px solid rgba(168, 85, 247, 0.55);
+      width: 86%;
+      background: rgba(8, 8, 16, 0.85);
+      border: 1px solid rgba(168, 85, 247, 0.5);
       border-radius: 12px;
       padding: 8px 12px;
       display: none;
-      z-index: 5;
     }
     .progress-top {
       display: flex;
@@ -135,17 +129,18 @@
       box-shadow: 0 0 8px rgba(168, 85, 247, 0.8);
     }
 
+    /* Controls */
     .controls {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      padding-top: 16px;
-      flex-wrap: wrap;
+      gap: 16px;
+      padding-top: 14px;
+      flex-shrink: 0;
     }
     .shutter {
-      width: 70px;
-      height: 70px;
+      width: 68px;
+      height: 68px;
       border-radius: 50%;
       border: 4px solid rgba(255,255,255,0.25);
       background: linear-gradient(135deg, #ec4899, #8b5cf6);
@@ -158,23 +153,24 @@
       color: #fff;
       padding: 10px 14px;
       border-radius: 12px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       cursor: pointer;
     }
 
+    /* Modal Result */
     .modal-bg {
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.84);
+      background: rgba(0,0,0,0.82);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 14px;
-      z-index: 30;
+      z-index: 20;
     }
     .modal {
       width: 100%;
-      max-width: 400px;
+      max-width: 390px;
       background: #12121d;
       border: 1px solid rgba(192, 132, 252, 0.45);
       border-radius: 20px;
@@ -201,16 +197,16 @@
       color: #fff;
       padding: 10px 12px;
       border-radius: 10px;
-      font-size: 16px; /* evita auto-zoom en iOS */
+      font-size: 16px;
     }
     .fact { font-size: 0.78rem; color: #cbd5e1; margin-top: 8px; line-height: 1.35; }
     .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
     .btn-cancel { background: #27273a; color: #fff; border: none; padding: 11px; border-radius: 12px; font-weight: 700; cursor: pointer; }
     .btn-save { background: linear-gradient(90deg, #ec4899, #a855f7); color: #fff; border: none; padding: 11px; border-radius: 12px; font-weight: 700; cursor: pointer; }
 
-    .garage-list { max-height: 58dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+    .garage-list { max-height: 56dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
     .garage-item { display: flex; gap: 10px; background: #1a1a28; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 8px; align-items: center; }
-    .garage-item img { width: 62px; height: 62px; border-radius: 8px; object-fit: cover; }
+    .garage-item img { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; }
     .garage-info { flex: 1; }
     .garage-info strong { font-size: 0.9rem; display: block; }
     .garage-info span { font-size: 0.74rem; color: #94a3b8; }
@@ -221,8 +217,8 @@
   <header>
     <div class="brand">WAiNK // SCAN</div>
     <div class="header-actions">
-      <button class="pill-btn" id="keyBtn">🔑 Key</button>
-      <button class="pill-btn" id="voiceToggle">🔊 Voz</button>
+      <button class="pill-btn" id="keyBtn">Key</button>
+      <button class="pill-btn" id="voiceToggle">Voz: ON</button>
       <button class="pill-btn" id="openGarage">GARAJE <span id="garageCount">0</span></button>
     </div>
   </header>
@@ -231,7 +227,6 @@
     <div class="viewfinder">
       <video id="video" autoplay playsinline muted></video>
       <img id="previewImg" alt="Vista previa" />
-      <div class="cam-status" id="camStatus">Iniciando cámara...</div>
 
       <div class="hud-corner tl"></div>
       <div class="hud-corner tr"></div>
@@ -248,9 +243,8 @@
     </div>
 
     <div class="controls">
-      <button class="sub-btn" id="uploadBtn">📁 Subir foto</button>
+      <button class="sub-btn" id="uploadBtn">Subir foto</button>
       <button class="shutter" id="scanBtn" title="Escanear auto"></button>
-      <button class="sub-btn" id="retryCamBtn">📷 Cámara</button>
       <input type="file" id="fileInput" accept="image/*" hidden />
     </div>
   </main>
@@ -290,14 +284,12 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "waink_gemini_key";
+    const KEY_STORAGE = "waink_gemini_key";
     const video = document.getElementById("video");
     const previewImg = document.getElementById("previewImg");
-    const camStatus = document.getElementById("camStatus");
     const canvas = document.getElementById("canvas");
     const scanBtn = document.getElementById("scanBtn");
     const uploadBtn = document.getElementById("uploadBtn");
-    const retryCamBtn = document.getElementById("retryCamBtn");
     const fileInput = document.getElementById("fileInput");
     const progressBox = document.getElementById("progressBox");
     const pctText = document.getElementById("pctText");
@@ -332,47 +324,34 @@
       segmentsEl.appendChild(s);
     }
 
-    function getApiKey() {
-      return (localStorage.getItem(STORAGE_KEY) || "").trim();
-    }
-
-    function askApiKey(force = false) {
-      const current = getApiKey();
-      if (current && !force) return current;
-      const entered = prompt("Pega tu API Key de Gemini (se guarda solo en este celular):", current);
-      if (entered && entered.trim()) {
-        localStorage.setItem(STORAGE_KEY, entered.trim());
-        return entered.trim();
+    function getKey(force = false) {
+      const saved = (localStorage.getItem(KEY_STORAGE) || "").trim();
+      if (saved && !force) return saved;
+      const val = prompt("Pega tu API Key de Gemini:", saved);
+      if (val && val.trim()) {
+        localStorage.setItem(KEY_STORAGE, val.trim());
+        return val.trim();
       }
       return "";
     }
-
-    keyBtn.addEventListener("click", () => askApiKey(true));
+    keyBtn.addEventListener("click", () => getKey(true));
 
     async function startCamera() {
-      camStatus.style.display = "block";
-      camStatus.textContent = "Solicitando cámara...";
-      if (video.srcObject) {
-        video.srcObject.getTracks().forEach(t => t.stop());
-      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
+          video: { facingMode: "environment" },
           audio: false
         });
         video.srcObject = stream;
-        await video.play();
-        camStatus.style.display = "none";
       } catch (err) {
-        camStatus.textContent = "Sin cámara activa. Toca 'Subir foto' o revisa permisos HTTPS.";
+        console.warn("Cámara no disponible", err);
       }
     }
-    retryCamBtn.addEventListener("click", startCamera);
     startCamera();
 
     voiceToggle.addEventListener("click", () => {
       voiceEnabled = !voiceEnabled;
-      voiceToggle.textContent = voiceEnabled ? "🔊 Voz" : "🔇 Voz";
+      voiceToggle.textContent = voiceEnabled ? "Voz: ON" : "Voz: OFF";
     });
 
     function speak(text) {
@@ -386,13 +365,11 @@
     function setProgress(pct) {
       pctText.textContent = `${pct}%`;
       const activeCount = Math.round((pct / 100) * 16);
-      [...segmentsEl.children].forEach((el, i) => {
-        el.classList.toggle("active", i < activeCount);
-      });
+      [...segmentsEl.children].forEach((el, i) => el.classList.toggle("active", i < activeCount));
     }
 
     async function analyzeCar(base64DataUrl) {
-      const apiKey = askApiKey(false);
+      const apiKey = getKey(false);
       progressBox.style.display = "block";
       setProgress(15);
 
@@ -404,7 +381,6 @@
 
       try {
         if (!apiKey) throw new Error("Falta API Key");
-
         const prompt = `Identifica el automóvil en esta imagen. Responde ÚNICAMENTE en JSON válido sin markdown con esta estructura exacta:
 {"nombre":"Marca y nombre principal","modelo":"Modelo y año aproximado","rareza":"COMUN | RARO | EPICO | LEGENDARIO","puntos":250,"dato":"Dato curioso corto en español"}`;
 
@@ -425,11 +401,9 @@
         );
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `Error HTTP ${res.status}`);
-
+        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
         const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-        const cleanJson = text.replace(/```json|```/g, "").trim();
-        const parsed = JSON.parse(cleanJson);
+        const parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
 
         clearInterval(timer);
         setProgress(100);
@@ -443,7 +417,7 @@
           modelo: "",
           rareza: "RARO",
           puntos: 250,
-          dato: `No se pudo identificar (${err.message}). Toca 🔑 Key o escríbelo manual.`
+          dato: `Error: ${err.message}. Toca 'Key' para pegar tu clave.`
         });
       }
     }
@@ -461,17 +435,11 @@
     }
 
     scanBtn.addEventListener("click", () => {
-      if (video.videoWidth === 0) {
-        fileInput.click();
-        return;
-      }
+      if (video.videoWidth === 0) { fileInput.click(); return; }
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       canvas.getContext("2d").drawImage(video, 0, 0);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-      previewImg.src = dataUrl;
-      previewImg.style.display = "block";
-      analyzeCar(dataUrl);
+      analyzeCar(canvas.toDataURL("image/jpeg", 0.85));
     });
 
     uploadBtn.addEventListener("click", () => fileInput.click());
@@ -482,17 +450,12 @@
       reader.onload = () => {
         previewImg.src = reader.result;
         previewImg.style.display = "block";
-        camStatus.style.display = "none";
         analyzeCar(reader.result);
       };
       reader.readAsDataURL(file);
     });
 
-    discardBtn.addEventListener("click", () => {
-      resultModal.style.display = "none";
-      previewImg.style.display = "none";
-    });
-
+    discardBtn.addEventListener("click", () => { resultModal.style.display = "none"; previewImg.style.display = "none"; });
     saveBtn.addEventListener("click", () => {
       garage.unshift({
         id: Date.now(),
